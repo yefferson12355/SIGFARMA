@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  postgres:
+    build: .
+    container_name: sigfarma_db
+    environment:
+      POSTGRES_DB: sigfarma
+      POSTGRES_USER: sigfarma_user
+      POSTGRES_PASSWORD: sigfarma_password
+    ports:
+      - "6000:5432"  # PostgreSQL en 6000
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - sigfarma_network
+
+  postgrest:
+    image: postgrest/postgrest
+    container_name: sigfarma_postgrest
+    environment:
+      PGRST_DB_URI: postgres://sigfarma_user:sigfarma_password@postgres:5432/sigfarma
+      PGRST_DB_SCHEMA: public
+      PGRST_DB_ANON_ROLE: sigfarma_user
+      PGRST_OPENAPI_SERVER_PROXY_URI: http://localhost:6001
+    ports:
+      - "6001:3000"  # PostgREST en 6001
+    depends_on:
+      - postgres
+    networks:
+      - sigfarma_network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: sigfarma_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@sigfarma.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "6002:80"  # pgAdmin en 6002
+    depends_on:
+      - postgres
+    networks:
+      - sigfarma_network
+
+networks:
+  sigfarma_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
